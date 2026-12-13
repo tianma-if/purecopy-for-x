@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PureCopy for X</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none">
+            <rect x="4" y="4" width="11" height="13" rx="2.5" stroke="currentColor" stroke-width="2" />
+            <path d="M9 17v1a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-1" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">PureCopy for X</h1>
+          <p class="brand-sub" data-i18n="subtitle">Zero watermarks. Zero ads.</p>
+        </div>
+      </div>
+      <button id="langToggle" class="lang-btn" type="button" title="Switch Language">中 / EN</button>
+    </header>
+
+    <main class="content">
+      <!-- Copy Mode -->
+      <section class="section">
+        <div class="section-label" data-i18n="modeLabel">Copy Mode</div>
+        <div class="segmented" role="radiogroup">
+          <button type="button" class="seg-btn" data-mode="full" id="modeFull" data-i18n="modeFull">Full Post</button>
+          <button type="button" class="seg-btn" data-mode="hook" id="modeHook" data-i18n="modeHook">Excerpt / Hook</button>
+        </div>
+        <p class="hint" data-i18n="altTip">Tip: Alt / Option + Click on X temporarily switches mode.</p>
+      </section>
+
+      <!-- Excerpt Options (shown when Hook mode is active) -->
+      <section class="section card" id="hookOptions">
+        <div class="row">
+          <span class="row-label" data-i18n="hookByLabel">Truncate by</span>
+          <div class="mini-seg">
+            <button type="button" class="mini-seg-btn" data-hook-type="paragraphs" id="hookByParagraphs" data-i18n="byParagraphs">Paragraphs</button>
+            <button type="button" class="mini-seg-btn" data-hook-type="chars" id="hookByChars" data-i18n="byChars">Characters</button>
+          </div>
+        </div>
+
+        <div class="row" id="paragraphsRow">
+          <label class="row-label" for="hookParagraphs" data-i18n="paragraphsCount">First paragraphs</label>
+          <div class="stepper">
+            <input type="number" id="hookParagraphs" min="1" max="10" step="1" />
+          </div>
+        </div>
+
+        <div class="row hidden" id="charsRow">
+          <label class="row-label" for="hookChars" data-i18n="charsCount">Max characters</label>
+          <div class="stepper">
+            <input type="number" id="hookChars" min="20" max="1000" step="10" />
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <span data-i18n="appendEllipsis">Append "..." when truncated</span>
+          <input type="checkbox" id="appendEllipsis" />
+          <span class="switch"></span>
+        </label>
+      </section>
+
+      <!-- Link & Formatting Options -->
+      <section class="section card">
+        <label class="toggle-row">
+          <span data-i18n="includeUrl">Include post link</span>
+          <input type="checkbox" id="includeUrl" />
+          <span class="switch"></span>
+        </label>
+
+        <div id="linkSettings">
+          <div class="field-group">
+            <label class="field-label" for="linkPrefix" data-i18n="linkPrefix">Link prefix (optional)</label>
+            <input type="text" id="linkPrefix" class="text-input" placeholder="" />
+            <div class="chips" id="prefixChips">
+              <button type="button" class="chip" data-prefix="" data-i18n="prefixNone">None</button>
+              <button type="button" class="chip" data-prefix="来源：">来源：</button>
+              <button type="button" class="chip" data-prefix="原文：">原文：</button>
+              <button type="button" class="chip" data-prefix="Source: ">Source: </button>
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <span data-i18n="cleanUrl">Strip tracking params (?s=20)</span>
+            <input type="checkbox" id="cleanUrl" />
+            <span class="switch"></span>
+          </label>
+        </div>
+
+        <label class="toggle-row">
+          <span data-i18n="includeAuthor">Include author (@handle)</span>
+          <input type="checkbox" id="includeAuthor" />
+          <span class="switch"></span>
+        </label>
+      </section>
+
+      <!-- Custom Template (Advanced) -->
+      <section class="section card">
+        <label class="toggle-row">
+          <span data-i18n="useCustomTemplate">Use custom template</span>
+          <input type="checkbox" id="useCustomTemplate" />
+          <span class="switch"></span>
+        </label>
+        <div id="templateBox" class="template-box hidden">
+          <textarea id="customTemplate" class="textarea" rows="3" spellcheck="false"></textarea>
+          <div class="vars-hint" data-i18n="templateVars">Variables: {{text}} {{link}} {{url}} {{author}} {{handle}}</div>
+        </div>
+      </section>
+
+      <!-- Live Preview -->
+      <section class="section">
+        <div class="preview-header">
+          <span class="section-label" data-i18n="previewLabel">Live Preview</span>
+          <button type="button" id="copyPreviewBtn" class="ghost-btn" data-i18n="copyPreview">Copy sample</button>
+        </div>
+        <pre class="preview-box" id="previewOutput"></pre>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="badge" data-i18n="pureBadge">100% Local · No Watermark</span>
+      <a class="footer-link" href="https://github.com/tianma-if/purecopy-for-x" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </footer>
+  </div>
+
+  <script src="../shared/formatter.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

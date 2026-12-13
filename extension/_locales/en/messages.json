@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "PureCopy for X",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Copy X posts and clean links in one click — zero watermarks, zero ads, with excerpt mode and custom templates.",
+    "description": "Extension description"
+  }
+}

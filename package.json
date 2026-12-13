@@ -1,0 +1,12 @@
+{
+  "name": "purecopy-for-x",
+  "version": "1.0.0",
+  "description": "Pure, ad-free one-click post & link copier for X (Twitter). No watermarks, no tracking.",
+  "private": true,
+  "scripts": {
+    "test": "bun test",
+    "icons": "node scripts/generate-icons.mjs",
+    "pack": "node scripts/pack.mjs"
+  },
+  "license": "MIT"
+}

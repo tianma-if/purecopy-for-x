@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "PureCopy for X",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "一键纯净复制 X（Twitter）推文正文与干净链接，零广告尾巴，支持引流截断模式与自定义模板。",
+    "description": "Extension description"
+  }
+}
