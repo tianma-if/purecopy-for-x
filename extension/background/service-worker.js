@@ -80,6 +80,41 @@ function buildContextMenus(prefLang) {
   });
 }
 
+async function injectIntoTab(tabId) {
+  if (!chrome.scripting) return false;
+  try {
+    await chrome.scripting.insertCSS({
+      target: { tabId },
+      files: ['content/content.css'],
+    });
+  } catch {
+    // Ignore CSS injection errors on restricted frames
+  }
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      files: ['shared/formatter.js', 'content/content.js'],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function injectIntoOpenXTabs() {
+  if (!chrome.tabs || !chrome.scripting) return;
+  try {
+    const tabs = await chrome.tabs.query({ url: X_URL_PATTERNS });
+    for (const tab of tabs) {
+      if (typeof tab.id === 'number') {
+        await injectIntoTab(tab.id);
+      }
+    }
+  } catch {
+    // Ignore query errors
+  }
+}
+
 function syncMenusFromStorage() {
   chrome.storage.sync.get({ language: 'auto' }, (items) => {
     if (chrome.runtime.lastError) {
@@ -92,6 +127,7 @@ function syncMenusFromStorage() {
 
 chrome.runtime.onInstalled.addListener(() => {
   syncMenusFromStorage();
+  void injectIntoOpenXTabs();
 });
 
 chrome.runtime.onStartup.addListener(() => {
@@ -115,17 +151,22 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   ]);
   if (!validActions.has(info.menuItemId)) return;
 
-  chrome.tabs.sendMessage(
-    tab.id,
-    {
-      type: 'PURECOPY_CONTEXT_ACTION',
-      action: info.menuItemId,
-      selectionText: info.selectionText || '',
-      linkUrl: info.linkUrl || '',
-    },
-    () => {
-      // Ignore error if content script is not injected on an unsupported/unloaded page
+  const payload = {
+    type: 'PURECOPY_CONTEXT_ACTION',
+    action: info.menuItemId,
+    selectionText: info.selectionText || '',
+    linkUrl: info.linkUrl || '',
+  };
+
+  chrome.tabs.sendMessage(tab.id, payload, async () => {
+    if (!chrome.runtime.lastError) return;
+
+    // Tab was likely already open before extension install/reload: auto-inject and retry!
+    const injected = await injectIntoTab(tab.id);
+    if (!injected) return;
+
+    chrome.tabs.sendMessage(tab.id, payload, () => {
       void chrome.runtime.lastError;
-    }
-  );
+    });
+  });
 });

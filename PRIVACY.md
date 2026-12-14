@@ -19,6 +19,7 @@ PureCopy for X is designed with a strict zero-data-collection philosophy.
 - `storage`: Used exclusively to save your copy format preferences.
 - `contextMenus`: Used exclusively to add the "PureCopy for X" right-click menu on `x.com` and `twitter.com` for copying selected text, full posts, excerpts, or clean links.
 - `clipboardWrite`: Used exclusively to write the formatted post text and clean link directly to your system clipboard when you click the copy button or context menu, without prompting.
+- `scripting`: Used exclusively to attach the content script into already-open `x.com` / `twitter.com` tabs upon installation or context menu invocation so users do not need to reload open tabs.
 - Host access (`https://x.com/*`, `https://twitter.com/*`): Used exclusively to inject the native-styled copy button onto X posts and read the selected post's text/URL when you click the button or context menu.
 
 ## Contact

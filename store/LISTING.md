@@ -53,6 +53,7 @@ PureCopy for X 让你一键获得干干净净、拿来即发的分享文案：
   - `storage`: `Used solely to persist and sync the user's preferred copy format settings (full vs. excerpt mode, link prefix, and custom template) across Chrome.`
   - `contextMenus`: `Used solely to register the "PureCopy for X" right-click menu on x.com and twitter.com so users can copy selected text + link, full post + link, excerpt + link, or clean link directly from the context menu.`
   - `clipboardWrite`: `Used solely to write the formatted post text and clean URL to the user's clipboard on click without triggering a site clipboard permission prompt.`
+  - `scripting`: `Used solely to inject the content script into already-open x.com / twitter.com tabs on install or when the user invokes the right-click menu, so copying works without requiring a manual page refresh.`
   - `Host permissions (https://x.com/*, https://twitter.com/*)`: `Required by the content script to inject the copy button into post action bars and read the selected post's visible text and URL locally when the user clicks the button or context menu.`
 - **Remote Code**: `No, I am not using Remote code.`
 - **Data Usage**: `Does not collect or use any user data.` (Check all 3 compliance certifications)

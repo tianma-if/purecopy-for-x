@@ -1,6 +1,9 @@
 (function () {
   'use strict';
 
+  if (globalThis.__PURECOPY_CONTENT_READY__) return;
+  globalThis.__PURECOPY_CONTENT_READY__ = true;
+
   const Formatter = globalThis.PureCopyFormatter;
   if (!Formatter) return;
 
@@ -420,7 +423,53 @@
     </svg>
   `;
 
-  function createCopyButton(article) {
+  async function handleCopyButtonClick(btn, article, event) {
+    const post = extractPostData(article);
+    const modeOverride = event && event.altKey
+      ? currentSettings.mode === 'hook'
+        ? 'full'
+        : 'hook'
+      : undefined;
+
+    const { output, effectiveMode } = Formatter.formatPost(post, currentSettings, modeOverride);
+
+    if (!output) {
+      showToast(t('nothingToCopy'), true);
+      return;
+    }
+
+    const ok = await writeClipboard(output);
+    if (!ok) {
+      showToast(t('copyFailed'), true);
+      return;
+    }
+
+    btn.classList.add('purecopy-btn--copied');
+    btn.innerHTML = `<span class="purecopy-btn-bg">${CHECK_ICON_SVG}</span>`;
+    setTimeout(() => {
+      btn.classList.remove('purecopy-btn--copied');
+      btn.innerHTML = `<span class="purecopy-btn-bg">${COPY_ICON_SVG}</span>`;
+    }, 1500);
+
+    let msg = '';
+    if (!post.text && post.url) {
+      msg = t('copiedEmpty');
+    } else if (!currentSettings.includeUrl && !currentSettings.useCustomTemplate) {
+      msg = t('copiedNoUrl');
+    } else if (effectiveMode === 'hook') {
+      msg = t('copiedHook');
+    } else {
+      msg = t('copiedFull');
+    }
+
+    if (effectiveMode === 'full' && post.collapsed) {
+      msg += t('truncatedHint');
+    }
+
+    showToast(`✓ ${msg}`);
+  }
+
+  function createCopyButton() {
     const wrapper = document.createElement('div');
     wrapper.className = 'purecopy-btn-wrap';
 
@@ -433,58 +482,30 @@
     btn.setAttribute('aria-label', tip);
     btn.innerHTML = `<span class="purecopy-btn-bg">${COPY_ICON_SVG}</span>`;
 
-    btn.addEventListener('click', async (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-
-      const post = extractPostData(article);
-      const modeOverride = event.altKey
-        ? currentSettings.mode === 'hook'
-          ? 'full'
-          : 'hook'
-        : undefined;
-
-      const { output, effectiveMode } = Formatter.formatPost(post, currentSettings, modeOverride);
-
-      if (!output) {
-        showToast(t('nothingToCopy'), true);
-        return;
-      }
-
-      const ok = await writeClipboard(output);
-      if (!ok) {
-        showToast(t('copyFailed'), true);
-        return;
-      }
-
-      btn.classList.add('purecopy-btn--copied');
-      btn.innerHTML = `<span class="purecopy-btn-bg">${CHECK_ICON_SVG}</span>`;
-      setTimeout(() => {
-        btn.classList.remove('purecopy-btn--copied');
-        btn.innerHTML = `<span class="purecopy-btn-bg">${COPY_ICON_SVG}</span>`;
-      }, 1500);
-
-      let msg = '';
-      if (!post.text && post.url) {
-        msg = t('copiedEmpty');
-      } else if (!currentSettings.includeUrl && !currentSettings.useCustomTemplate) {
-        msg = t('copiedNoUrl');
-      } else if (effectiveMode === 'hook') {
-        msg = t('copiedHook');
-      } else {
-        msg = t('copiedFull');
-      }
-
-      if (effectiveMode === 'full' && post.collapsed) {
-        msg += t('truncatedHint');
-      }
-
-      showToast(`✓ ${msg}`);
-    });
-
     wrapper.appendChild(btn);
     return wrapper;
   }
+
+  // Capture-phase delegated click listener works even if X clones DOM or an old button remained from reload
+  document.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const btn = target ? target.closest(`[${BTN_MARKER_ATTR}]`) : null;
+      if (!btn) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const article = findClosestTopLevelArticle(btn);
+      if (!article) {
+        showToast(t('noTargetPost'), true);
+        return;
+      }
+      void handleCopyButtonClick(btn, article, event);
+    },
+    true
+  );
 
   function injectButtonForArticle(article) {
     if (!isTopLevelPostArticle(article)) return;
@@ -496,7 +517,7 @@
       return;
     }
 
-    const btnWrapper = createCopyButton(article);
+    const btnWrapper = createCopyButton();
 
     // 1. 2026 X & Classic X: sit cleanly inside the trailing Bookmark+Share flex group
     const anchorAction = actionBar.querySelector(
