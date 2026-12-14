@@ -1,6 +1,6 @@
 {
   "name": "purecopy-for-x",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Pure, ad-free one-click post & link copier for X (Twitter). No watermarks, no tracking.",
   "private": true,
   "scripts": {
