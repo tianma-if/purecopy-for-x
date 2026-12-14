@@ -63,9 +63,9 @@ src = Image.open(${JSON.stringify(tmpHighRes)}).convert("RGBA")
 out_dir = ${JSON.stringify(outDir)}
 
 for size in (16, 32, 48, 128):
-    # For small toolbar icons (16/32), crop slightly tighter so icon fills toolbar nicely
+    # For small toolbar icons (16/32), crop tightly around the 824x824 tile so it reads crisp in toolbars
     if size <= 32:
-        box = (48, 48, 464, 464)
+        box = (40, 40, 472, 472)
         cropped = src.crop(box)
         img = cropped.resize((size, size), Image.Resampling.LANCZOS)
     else:
