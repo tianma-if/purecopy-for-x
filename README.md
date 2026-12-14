@@ -25,7 +25,7 @@ When sharing X posts to WeChat, Telegram, Slack, or Discord, pasting a bare URL 
 ## Installation
 
 ### Chrome Web Store
-Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac) *(currently pending initial review; link goes live automatically once approved)*.
+Install directly from the [Chrome Web Store](https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac).
 
 ### Load Unpacked (Local Development)
 1. Clone this repository:
