@@ -5,12 +5,12 @@
   if (!Formatter) return;
 
   const BTN_MARKER_ATTR = 'data-purecopy-btn';
-  const ARTICLE_PROCESSED_ATTR = 'data-purecopy-attached';
   const TOAST_ID = 'purecopy-toast';
 
   let currentSettings = Formatter.mergeSettings(Formatter.DEFAULT_SETTINGS);
   let toastTimer = null;
   let lastContextArticle = null;
+  let lastContextClientY = null;
 
   const I18N = {
     zh: {
@@ -23,7 +23,7 @@
       copiedNoUrl: '已纯净复制正文',
       copiedEmpty: '未检测到可复制的推文正文，已复制链接',
       nothingToCopy: '未找到可复制的推文内容',
-      noTargetPost: '请在推文区域右键使用 PureCopy',
+      noTargetPost: '未定位到推文，请在推文上右键使用 PureCopy',
       copyFailed: '复制失败，请重试',
       truncatedHint: '（原帖已折叠，展开后可复制全文）',
     },
@@ -37,7 +37,7 @@
       copiedNoUrl: 'Copied post text',
       copiedEmpty: 'No post text found — copied clean link',
       nothingToCopy: 'Nothing to copy from this post',
-      noTargetPost: 'Right-click on a post to use PureCopy',
+      noTargetPost: 'No post found — right-click on a post to use PureCopy',
       copyFailed: 'Failed to copy to clipboard',
       truncatedHint: ' (post collapsed — open post for full text)',
     },
@@ -87,16 +87,19 @@
 
   /**
    * Returns true if `el` is inside a nested quoted-tweet card inside `article`.
+   * Works on both classic X (data-testid="tweet") and the 2026 Tailwind X web client.
    */
   function isInsideQuotedTweet(el, article) {
     let node = el ? el.parentElement : null;
     while (node && node !== article) {
-      if (node.matches('article[data-testid="tweet"]')) {
+      if (node.tagName === 'ARTICLE') {
         return true;
       }
       if (node.getAttribute('role') === 'link') {
         const hasQuotedHeader = Boolean(
-          node.querySelector('[data-testid="User-Name"], [data-testid="Tweet-User-Avatar"]')
+          node.querySelector(
+            'article, [data-testid="User-Name"], [data-testid="Tweet-User-Avatar"]'
+          )
         );
         if (hasQuotedHeader) {
           return true;
@@ -108,7 +111,40 @@
   }
 
   /**
-   * Recursively extracts readable text from an X tweetText DOM node,
+   * Returns true if `article` is a top-level X post container (not a nested quoted tweet).
+   */
+  function isTopLevelPostArticle(article) {
+    if (!article || article.tagName !== 'ARTICLE') return false;
+    if (article.parentElement && article.parentElement.closest('article')) {
+      return false;
+    }
+    if (article.getAttribute('data-testid') === 'tweet') {
+      return true;
+    }
+    return Boolean(findPrimaryActionBar(article));
+  }
+
+  /**
+   * Finds the primary post action bar inside `article` across both classic & 2026 X DOMs.
+   */
+  function findPrimaryActionBar(article) {
+    const groups = article.querySelectorAll('div[role="group"]');
+    for (const group of groups) {
+      if (isInsideQuotedTweet(group, article)) continue;
+      // Classic X data-testid attributes or 2026 X data-engagement-action attributes
+      if (
+        group.querySelector(
+          '[data-testid="reply"], [data-testid="retweet"], [data-testid="like"], [data-testid="unlike"], [data-testid="bookmark"], [data-testid="removeBookmark"], [data-engagement-action="reply"], [data-engagement-action="retweet"], [data-engagement-action="like"], [data-engagement-action="bookmark"], [data-engagement-action="share"]'
+        )
+      ) {
+        return group;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Recursively extracts readable text from a post text DOM node,
    * preserving line breaks and emoji <img alt="...">.
    */
   function extractNodeText(node) {
@@ -127,7 +163,7 @@
     if (tag === 'BR') {
       return '\n';
     }
-    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SVG') {
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'SVG' || tag === 'BUTTON') {
       return '';
     }
 
@@ -145,19 +181,35 @@
   }
 
   function extractPostText(article) {
-    const candidates = article.querySelectorAll('[data-testid="tweetText"]');
-    const primaryTexts = [];
-    for (const el of candidates) {
+    // 1. Classic X DOM
+    const classicCandidates = article.querySelectorAll('[data-testid="tweetText"]');
+    const classicTexts = [];
+    for (const el of classicCandidates) {
       if (!isInsideQuotedTweet(el, article)) {
-        primaryTexts.push(extractNodeText(el));
+        classicTexts.push(extractNodeText(el));
       }
     }
-
-    if (primaryTexts.length > 0) {
-      return Formatter.normalizePostText(primaryTexts.join('\n\n'));
+    if (classicTexts.length > 0) {
+      return Formatter.normalizePostText(classicTexts.join('\n\n'));
     }
 
-    // Fallback for X Articles / long-form rich text views
+    // 2. 2026 Tailwind X DOM: primary post body lives in <div lang="..." dir="auto">
+    const langCandidates = article.querySelectorAll('[lang][dir="auto"]');
+    const primaryLangEls = [];
+    for (const el of langCandidates) {
+      if (isInsideQuotedTweet(el, article)) continue;
+      if (el.closest('button, a, [role="group"]')) continue;
+      // Avoid double-counting nested [lang] elements
+      if (primaryLangEls.some((parent) => parent.contains(el))) continue;
+      primaryLangEls.push(el);
+    }
+    if (primaryLangEls.length > 0) {
+      const texts = primaryLangEls.map((el) => extractNodeText(el)).filter(Boolean);
+      const joined = Formatter.normalizePostText(texts.join('\n\n'));
+      if (joined) return joined;
+    }
+
+    // 3. Fallback for X Articles / long-form rich text views
     const articleTitle = article.querySelector('[data-testid="twitter-article-title"]');
     const articleBody = article.querySelector('[data-testid="twitterArticleRichTextView"]');
     if (articleTitle || articleBody) {
@@ -175,6 +227,7 @@
   }
 
   function extractAuthorInfo(article) {
+    // 1. Classic X DOM
     const userNames = article.querySelectorAll('[data-testid="User-Name"]');
     let primaryBlock = null;
     for (const el of userNames) {
@@ -183,34 +236,58 @@
         break;
       }
     }
-    if (!primaryBlock) return { author: '', handle: '' };
-
-    let handle = '';
-    const links = primaryBlock.querySelectorAll('a[href^="/"]');
-    for (const link of links) {
-      const href = link.getAttribute('href') || '';
-      const match = href.match(/^\/([A-Za-z0-9_]+)$/);
-      if (match) {
-        handle = match[1];
-        break;
+    if (primaryBlock) {
+      let handle = '';
+      const links = primaryBlock.querySelectorAll('a[href^="/"]');
+      for (const link of links) {
+        const href = link.getAttribute('href') || '';
+        const match = href.match(/^\/([A-Za-z0-9_]+)$/);
+        if (match) {
+          handle = match[1];
+          break;
+        }
       }
+
+      let author = '';
+      if (links.length > 0) {
+        const firstText = Formatter.normalizePostText(extractNodeText(links[0]));
+        if (firstText && !firstText.startsWith('@')) {
+          author = firstText;
+        }
+      }
+      return { author, handle };
     }
 
+    // 2. 2026 Tailwind X DOM: inspect top profile links <a href="/username">
+    const profileLinks = article.querySelectorAll('a[href^="/"]');
+    let handle = '';
     let author = '';
-    if (links.length > 0) {
-      const firstText = Formatter.normalizePostText(extractNodeText(links[0]));
-      if (firstText && !firstText.startsWith('@')) {
-        author = firstText;
+    for (const link of profileLinks) {
+      if (isInsideQuotedTweet(link, article)) continue;
+      const href = link.getAttribute('href') || '';
+      const match = href.match(/^\/([A-Za-z0-9_]+)$/);
+      if (!match) continue;
+      const candidateHandle = match[1];
+      const text = Formatter.normalizePostText(extractNodeText(link));
+      if (!text) continue;
+
+      if (text.startsWith('@')) {
+        if (!handle) handle = text.replace(/^@+/, '') || candidateHandle;
+      } else if (!author) {
+        author = text;
+        if (!handle) handle = candidateHandle;
       }
+      if (author && handle) break;
     }
 
     return { author, handle };
   }
 
   function extractPostUrl(article, fallbackHandle) {
-    // 1. Best signal: <a href="/user/status/id"><time>...</time></a> outside any quoted tweet
-    const timeLinks = article.querySelectorAll('a[href*="/status/"]');
-    for (const link of timeLinks) {
+    const statusLinks = article.querySelectorAll('a[href*="/status/"]');
+
+    // 1. Classic X: <a href="/user/status/id"><time>...</time></a> outside any quoted tweet
+    for (const link of statusLinks) {
       if (isInsideQuotedTweet(link, article)) continue;
       if (!link.querySelector('time')) continue;
       const href = link.getAttribute('href') || '';
@@ -219,8 +296,8 @@
       }
     }
 
-    // 2. Any direct status link outside quoted tweets (excluding analytics/quotes/etc.)
-    for (const link of timeLinks) {
+    // 2. Direct canonical status link: <a href="/user/status/id"> (covers 2026 X timestamp link!)
+    for (const link of statusLinks) {
       if (isInsideQuotedTweet(link, article)) continue;
       const href = link.getAttribute('href') || '';
       const match = href.match(/^\/([^/]+)\/status\/(\d+)$/i);
@@ -229,7 +306,17 @@
       }
     }
 
-    // 3. Focal tweet on a status detail page
+    // 3. Derived from /status/<id>/analytics or /photo/1 (e.g. promoted/card posts)
+    for (const link of statusLinks) {
+      if (isInsideQuotedTweet(link, article)) continue;
+      const href = link.getAttribute('href') || '';
+      const match = href.match(/^\/([^/]+)\/status\/(\d+)(?:\/(?:analytics|photo|video|quotes))?/i);
+      if (match) {
+        return `${window.location.origin}/${match[1]}/status/${match[2]}`;
+      }
+    }
+
+    // 4. Focal tweet on a status detail page
     const pageMatch = window.location.pathname.match(/^\/([^/]+)\/status\/(\d+)/i);
     if (pageMatch) {
       if (!fallbackHandle || pageMatch[1].toLowerCase() === fallbackHandle.toLowerCase()) {
@@ -242,7 +329,18 @@
 
   function isPostCollapsed(article) {
     const showMore = article.querySelector('[data-testid="tweet-text-show-more-link"]');
-    return Boolean(showMore && !isInsideQuotedTweet(showMore, article));
+    if (showMore && !isInsideQuotedTweet(showMore, article)) return true;
+
+    // 2026 X "Show more" / "显示更多" link inside the post body
+    const links = article.querySelectorAll('a[href*="/status/"], button');
+    for (const el of links) {
+      if (isInsideQuotedTweet(el, article)) continue;
+      const label = (el.textContent || '').trim();
+      if (label === 'Show more' || label === '显示更多') {
+        return true;
+      }
+    }
+    return false;
   }
 
   function extractPostData(article) {
@@ -253,16 +351,7 @@
     return { text, url, author, handle, collapsed };
   }
 
-  async function writeClipboard(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch {
-        // Fall through to execCommand fallback
-      }
-    }
-
+  function copyViaExecCommand(text) {
     try {
       const textarea = document.createElement('textarea');
       textarea.value = text;
@@ -278,6 +367,22 @@
     } catch {
       return false;
     }
+  }
+
+  async function writeClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        const result = await Promise.race([
+          navigator.clipboard.writeText(text).then(() => true),
+          new Promise((resolve) => setTimeout(() => resolve('timeout'), 400)),
+        ]);
+        if (result === true) return true;
+      } catch {
+        // Fall through to execCommand fallback
+      }
+    }
+
+    return copyViaExecCommand(text);
   }
 
   function showToast(message, isError = false) {
@@ -352,7 +457,6 @@
         return;
       }
 
-      // Visual confirmation on button
       btn.classList.add('purecopy-btn--copied');
       btn.innerHTML = `<span class="purecopy-btn-bg">${CHECK_ICON_SVG}</span>`;
       setTimeout(() => {
@@ -382,44 +486,24 @@
     return wrapper;
   }
 
-  function findPrimaryActionBar(article) {
-    const groups = article.querySelectorAll('div[role="group"]');
-    for (const group of groups) {
-      if (isInsideQuotedTweet(group, article)) continue;
-      // Action bars contain reply / retweet / like buttons
-      if (
-        group.querySelector(
-          '[data-testid="reply"], [data-testid="retweet"], [data-testid="like"], [data-testid="unlike"], [data-testid="bookmark"], [data-testid="removeBookmark"]'
-        )
-      ) {
-        return group;
-      }
-    }
-    return null;
-  }
-
   function injectButtonForArticle(article) {
-    if (!article || article.getAttribute(ARTICLE_PROCESSED_ATTR) === '1') {
-      return;
-    }
+    if (!isTopLevelPostArticle(article)) return;
 
     const actionBar = findPrimaryActionBar(article);
     if (!actionBar) return;
 
     if (actionBar.querySelector(`[${BTN_MARKER_ATTR}]`)) {
-      article.setAttribute(ARTICLE_PROCESSED_ATTR, '1');
       return;
     }
 
     const btnWrapper = createCopyButton(article);
 
-    // If Bookmark & Share live together in the trailing flex container, sit right beside them
-    const bookmarkBtn = actionBar.querySelector(
-      '[data-testid="bookmark"], [data-testid="removeBookmark"]'
+    // 1. 2026 X & Classic X: sit cleanly inside the trailing Bookmark+Share flex group
+    const anchorAction = actionBar.querySelector(
+      '[data-engagement-action="share"], [data-engagement-action="bookmark"], [data-testid="bookmark"], [data-testid="removeBookmark"]'
     );
-    if (bookmarkBtn) {
-      // Find the direct child of actionBar that contains bookmarkBtn
-      let container = bookmarkBtn;
+    if (anchorAction) {
+      let container = anchorAction;
       while (container && container.parentElement !== actionBar) {
         container = container.parentElement;
       }
@@ -427,22 +511,20 @@
         const display = window.getComputedStyle(container).display;
         if (display === 'flex' || display === 'inline-flex') {
           container.appendChild(btnWrapper);
-          article.setAttribute(ARTICLE_PROCESSED_ATTR, '1');
           return;
         }
       }
     }
 
     actionBar.appendChild(btnWrapper);
-    article.setAttribute(ARTICLE_PROCESSED_ATTR, '1');
   }
 
   function scanTweets(rootNode) {
     const scope = rootNode && rootNode.querySelectorAll ? rootNode : document;
-    if (scope instanceof Element && scope.matches('article[data-testid="tweet"]')) {
+    if (scope instanceof Element && scope.tagName === 'ARTICLE') {
       injectButtonForArticle(scope);
     }
-    const articles = scope.querySelectorAll('article[data-testid="tweet"]');
+    const articles = scope.querySelectorAll('article');
     for (const article of articles) {
       injectButtonForArticle(article);
     }
@@ -460,34 +542,68 @@
 
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
-      if (mutation.addedNodes && mutation.addedNodes.length > 0) {
+      if (
+        (mutation.addedNodes && mutation.addedNodes.length > 0) ||
+        (mutation.removedNodes && mutation.removedNodes.length > 0)
+      ) {
         scheduleScan();
         return;
       }
     }
   });
 
+  function findClosestTopLevelArticle(el) {
+    if (!el || !(el instanceof Element)) return null;
+    let node = el.closest('article');
+    while (node) {
+      if (isTopLevelPostArticle(node)) return node;
+      node = node.parentElement ? node.parentElement.closest('article') : null;
+    }
+    return null;
+  }
+
+  function getAllTopLevelPostArticles() {
+    return Array.from(document.querySelectorAll('article')).filter(isTopLevelPostArticle);
+  }
+
   function resolveContextArticle() {
-    if (lastContextArticle && lastContextArticle.isConnected) {
+    // 1. Exact article under the right-click cursor
+    if (lastContextArticle && lastContextArticle.isConnected && isTopLevelPostArticle(lastContextArticle)) {
       return lastContextArticle;
     }
 
+    // 2. Article containing the active text selection
     const sel = window.getSelection && window.getSelection();
     if (sel && sel.anchorNode) {
       const anchorEl =
         sel.anchorNode.nodeType === Node.ELEMENT_NODE
           ? sel.anchorNode
           : sel.anchorNode.parentElement;
-      const fromSelection = anchorEl && anchorEl.closest('article[data-testid="tweet"]');
+      const fromSelection = findClosestTopLevelArticle(anchorEl);
       if (fromSelection) return fromSelection;
     }
 
-    // On a status detail page, fall back to the focal tweet article
-    if (/^\/[^/]+\/status\/\d+/i.test(window.location.pathname)) {
-      const focal =
-        document.querySelector('article[data-testid="tweet"][tabindex="-1"]') ||
-        document.querySelector('article[data-testid="tweet"]');
-      if (focal) return focal;
+    const allArticles = getAllTopLevelPostArticles();
+    if (allArticles.length === 0) return null;
+
+    // 3. On a /status/<id> detail page, match the focal post even if user right-clicked in page margin
+    const pageMatch = window.location.pathname.match(/^\/([^/]+)\/status\/(\d+)/i);
+    if (pageMatch) {
+      const targetId = pageMatch[2];
+      const byStatusId = allArticles.find((art) =>
+        Boolean(art.querySelector(`a[href*="/status/${targetId}"]`))
+      );
+      if (byStatusId) return byStatusId;
+      return allArticles[0];
+    }
+
+    // 4. On timelines, if user right-clicked in the horizontal whitespace beside a tweet, match by Y coordinate
+    if (typeof lastContextClientY === 'number') {
+      const byY = allArticles.find((art) => {
+        const rect = art.getBoundingClientRect();
+        return rect.top <= lastContextClientY && lastContextClientY <= rect.bottom;
+      });
+      if (byY) return byY;
     }
 
     return null;
@@ -579,7 +695,8 @@
     'contextmenu',
     (event) => {
       const target = event.target instanceof Element ? event.target : null;
-      lastContextArticle = target ? target.closest('article[data-testid="tweet"]') : null;
+      lastContextArticle = findClosestTopLevelArticle(target);
+      lastContextClientY = typeof event.clientY === 'number' ? event.clientY : null;
     },
     true
   );
