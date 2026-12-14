@@ -10,6 +10,7 @@
 
   let currentSettings = Formatter.mergeSettings(Formatter.DEFAULT_SETTINGS);
   let toastTimer = null;
+  let lastContextArticle = null;
 
   const I18N = {
     zh: {
@@ -17,9 +18,12 @@
       tooltipHook: 'PureCopy：一键复制引流摘要与链接（Alt/Option + 点击切换完整正文）',
       copiedFull: '已纯净复制全文与链接',
       copiedHook: '已复制引流摘要与链接',
+      copiedSelection: '已复制选中内容与链接',
+      copiedUrlOnly: '已复制干净推文链接',
       copiedNoUrl: '已纯净复制正文',
       copiedEmpty: '未检测到可复制的推文正文，已复制链接',
       nothingToCopy: '未找到可复制的推文内容',
+      noTargetPost: '请在推文区域右键使用 PureCopy',
       copyFailed: '复制失败，请重试',
       truncatedHint: '（原帖已折叠，展开后可复制全文）',
     },
@@ -28,9 +32,12 @@
       tooltipHook: 'PureCopy: Copy excerpt & link (Alt/Option+Click for Full Post)',
       copiedFull: 'Copied full post & clean link',
       copiedHook: 'Copied excerpt & clean link',
+      copiedSelection: 'Copied selection & clean link',
+      copiedUrlOnly: 'Copied clean post link',
       copiedNoUrl: 'Copied post text',
       copiedEmpty: 'No post text found — copied clean link',
       nothingToCopy: 'Nothing to copy from this post',
+      noTargetPost: 'Right-click on a post to use PureCopy',
       copyFailed: 'Failed to copy to clipboard',
       truncatedHint: ' (post collapsed — open post for full text)',
     },
@@ -459,6 +466,139 @@
       }
     }
   });
+
+  function resolveContextArticle() {
+    if (lastContextArticle && lastContextArticle.isConnected) {
+      return lastContextArticle;
+    }
+
+    const sel = window.getSelection && window.getSelection();
+    if (sel && sel.anchorNode) {
+      const anchorEl =
+        sel.anchorNode.nodeType === Node.ELEMENT_NODE
+          ? sel.anchorNode
+          : sel.anchorNode.parentElement;
+      const fromSelection = anchorEl && anchorEl.closest('article[data-testid="tweet"]');
+      if (fromSelection) return fromSelection;
+    }
+
+    // On a status detail page, fall back to the focal tweet article
+    if (/^\/[^/]+\/status\/\d+/i.test(window.location.pathname)) {
+      const focal =
+        document.querySelector('article[data-testid="tweet"][tabindex="-1"]') ||
+        document.querySelector('article[data-testid="tweet"]');
+      if (focal) return focal;
+    }
+
+    return null;
+  }
+
+  async function handleContextMenuAction(message) {
+    const action = message && message.action;
+    const article = resolveContextArticle();
+    const pageStatusMatch = window.location.pathname.match(/^\/([^/]+)\/status\/(\d+)/i);
+    const fallbackPageUrl = pageStatusMatch
+      ? `${window.location.origin}/${pageStatusMatch[1]}/status/${pageStatusMatch[2]}`
+      : '';
+
+    if (action === 'purecopy-copy-url') {
+      const linkUrl =
+        message.linkUrl && /\/status\/\d+/i.test(message.linkUrl) ? message.linkUrl : '';
+      const rawUrl =
+        linkUrl || (article ? extractPostData(article).url : '') || fallbackPageUrl;
+      const clean = Formatter.normalizePostUrl(rawUrl, currentSettings.cleanUrl);
+      if (!clean) {
+        showToast(t('noTargetPost'), true);
+        return;
+      }
+      const ok = await writeClipboard(clean);
+      showToast(ok ? `✓ ${t('copiedUrlOnly')}` : t('copyFailed'), !ok);
+      return;
+    }
+
+    if (action === 'purecopy-copy-selection') {
+      const liveSelection = window.getSelection ? window.getSelection().toString() : '';
+      const selectedText = Formatter.normalizePostText(liveSelection || message.selectionText || '');
+      const postData = article
+        ? extractPostData(article)
+        : { text: '', url: fallbackPageUrl, author: '', handle: '', collapsed: false };
+      const url = postData.url || fallbackPageUrl;
+
+      const { output } = Formatter.formatPost(
+        { ...postData, text: selectedText, url },
+        currentSettings,
+        'full'
+      );
+      if (!output) {
+        showToast(t('nothingToCopy'), true);
+        return;
+      }
+      const ok = await writeClipboard(output);
+      showToast(ok ? `✓ ${t('copiedSelection')}` : t('copyFailed'), !ok);
+      return;
+    }
+
+    if (!article) {
+      showToast(t('noTargetPost'), true);
+      return;
+    }
+
+    const post = extractPostData(article);
+    const modeOverride = action === 'purecopy-copy-hook' ? 'hook' : 'full';
+    const { output, effectiveMode } = Formatter.formatPost(post, currentSettings, modeOverride);
+    if (!output) {
+      showToast(t('nothingToCopy'), true);
+      return;
+    }
+
+    const ok = await writeClipboard(output);
+    if (!ok) {
+      showToast(t('copyFailed'), true);
+      return;
+    }
+
+    let msg = '';
+    if (!post.text && post.url) {
+      msg = t('copiedEmpty');
+    } else if (!currentSettings.includeUrl && !currentSettings.useCustomTemplate) {
+      msg = t('copiedNoUrl');
+    } else if (effectiveMode === 'hook') {
+      msg = t('copiedHook');
+    } else {
+      msg = t('copiedFull');
+    }
+
+    if (effectiveMode === 'full' && post.collapsed) {
+      msg += t('truncatedHint');
+    }
+
+    showToast(`✓ ${msg}`);
+  }
+
+  document.addEventListener(
+    'contextmenu',
+    (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      lastContextArticle = target ? target.closest('article[data-testid="tweet"]') : null;
+    },
+    true
+  );
+
+  if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+      if (message && message.type === 'PURECOPY_CONTEXT_ACTION') {
+        handleContextMenuAction(message).finally(() => {
+          try {
+            sendResponse({ ok: true });
+          } catch {
+            // Ignore closed channel
+          }
+        });
+        return true;
+      }
+      return undefined;
+    });
+  }
 
   function init() {
     loadSettings();

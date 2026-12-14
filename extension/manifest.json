@@ -20,8 +20,12 @@
       "48": "icons/icon48.png"
     }
   },
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
   "permissions": [
-    "storage"
+    "storage",
+    "contextMenus"
   ],
   "content_scripts": [
     {

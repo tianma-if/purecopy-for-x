@@ -18,8 +18,9 @@ When sharing X posts to WeChat, Telegram, Slack, or Discord, pasting a bare URL 
 - **Excerpt / Hook Mode**: Automatically keeps only the first N paragraphs or N characters (with optional `...`) + your post link — ideal for sharing teasers in chat groups to drive readers back to your X post.
 - **Quick Mode Toggle**: Hold **Option / Alt + Click** on the copy button to temporarily switch between Full Post and Excerpt mode.
 - **Optional Link Prefix & Custom Template**: Add optional prefixes (`来源：`, `原文：`, `Source: `) or build your own template using `{{text}}`, `{{link}}`, `{{url}}`, `{{author}}`, `{{handle}}`.
+- **Right-Click Context Menu**: Right-click anywhere on a post (or highlight any sentences) on X to copy **Selection + Post Link**, **Full Post + Link**, **Excerpt + Link**, or **Clean Link Only**.
 - **Smart DOM Extraction**: Preserves paragraph breaks and emoji, ignores nested quoted tweets so you only copy the target post, and respects X's Light / Dim / Dark themes.
-- **Privacy First**: Only uses `storage` permission to sync your preferences. Zero analytics, zero external network requests.
+- **Privacy First**: Only uses `storage` and `contextMenus` permissions. Zero analytics, zero external network requests.
 
 ## Installation
 

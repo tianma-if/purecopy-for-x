@@ -51,7 +51,8 @@ PureCopy for X 让你一键获得干干净净、拿来即发的分享文案：
   `Adds a one-click copy button to posts on x.com and twitter.com so users can copy the post text and canonical link to their clipboard in a customizable, watermark-free format.`
 - **Permission Justifications**:
   - `storage`: `Used solely to persist and sync the user's preferred copy format settings (full vs. excerpt mode, link prefix, and custom template) across Chrome.`
-  - `Host permissions (https://x.com/*, https://twitter.com/*)`: `Required by the content script to inject the copy button into post action bars and read the selected post's visible text and URL locally when the user clicks the button.`
+  - `contextMenus`: `Used solely to register the "PureCopy for X" right-click menu on x.com and twitter.com so users can copy selected text + link, full post + link, excerpt + link, or clean link directly from the context menu.`
+  - `Host permissions (https://x.com/*, https://twitter.com/*)`: `Required by the content script to inject the copy button into post action bars and read the selected post's visible text and URL locally when the user clicks the button or context menu.`
 - **Remote Code**: `No, I am not using Remote code.`
 - **Data Usage**: `Does not collect or use any user data.` (Check all 3 compliance certifications)
 - **Privacy Policy URL**: `https://github.com/tianma-if/purecopy-for-x/blob/main/PRIVACY.md`
