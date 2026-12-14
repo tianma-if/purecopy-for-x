@@ -20,15 +20,16 @@ PureCopy for X solves this cleanly and completely for free:
 • Excerpt / Hook Mode — Auto-truncate long posts to the first N paragraphs or N characters (with optional "...") so you can share teasers in chat groups and drive readers back to your X post.
 • Instant Mode Switch — Hold Alt (Option on Mac) + Click the copy button to temporarily flip between Full Post and Excerpt mode.
 • Optional Link Prefix & Custom Templates — Add a prefix (e.g. "Source: " or "来源：") or build your own template using {{text}}, {{link}}, {{url}}, {{author}}, and {{handle}}.
+• Right-Click Context Menu — Right-click any post or highlight specific sentences on X to copy Selection + Link, Full Post + Link, Excerpt + Link, or Clean Link Only.
 • Smart Extraction — Preserves paragraph breaks and emojis while ignoring nested quoted tweets.
 
 🔒 100% LOCAL & PRIVACY FIRST
-• Minimal permissions (storage only).
+• Minimal permissions (storage, contextMenus, clipboardWrite, scripting).
 • Zero analytics, zero telemetry, zero external network requests.
-• Open source under MIT license: https://github.com/tianma-if/purecopy-for-x
+• Source-available for full transparency: https://github.com/tianma-if/purecopy-for-x
 
 ## Detailed Description (ZH)
-一键纯净复制 X（Twitter）推文正文与干净链接——零广告尾巴、零水印、纯本地运行、完全开源免费。
+一键纯净复制 X（Twitter）推文正文与干净链接——零广告尾巴、零水印、纯本地运行、源码公开可审计、个人免费使用。
 
 往微信群、Telegram、Slack 或 Discord 转发推文时，只发裸链接往往没人点；而不少免费推文复制插件会在剪贴板末尾强塞一行推广广告。
 
@@ -40,11 +41,12 @@ PureCopy for X 让你一键获得干干净净、拿来即发的分享文案：
 • 引流截断模式：支持按「前 N 段」或「最大字数」自动截断并追加 ...，轻松在微信群里抛钩子、把读者引导回你的 X 原帖。
 • 快捷键临时切换：在 X 上按住 Option（Mac）/ Alt（Windows）点击复制按钮，可临时在「完整正文」与「引流截断」间一键切换。
 • 链接前缀与自定义模板：支持快捷前缀（如「来源：」「原文：」「Source: 」）及自定义变量模板（{{text}} {{link}} {{url}} {{author}} {{handle}}）。
+• 右键菜单快捷复制：划选推文里的任意几句话右键即可「复制选中内容 + 推文链接」，也可随时右键复制全文、引流摘要或纯链接。
 • 精准提取：保留分段和 Emoji，自动隔离引用推文（Quote Tweet）内容，只复制目标推文。
 
 🔒 纯本地 · 隐私安全
-• 仅申请 storage 权限用于同步你的格式偏好。
-• 零数据收集、零外部网络请求，开源仓库：https://github.com/tianma-if/purecopy-for-x
+• 仅申请本地运行所需权限（storage、contextMenus、clipboardWrite、scripting）。
+• 零数据收集、零外部网络请求，源码公开可审计：https://github.com/tianma-if/purecopy-for-x
 
 ## Privacy Practices (CWS Dashboard Form)
 - **Single Purpose Description**:

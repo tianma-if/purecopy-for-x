@@ -1,10 +1,10 @@
 # PureCopy for X
 
 **One-click, ad-free post & clean link copier for X (Twitter).**  
-Zero watermarks. Zero promotional tails. 100% local & open source.
+Zero watermarks. Zero promotional tails. 100% local & source-available.
 
 **一键纯净复制 X（Twitter）推文正文与干净链接。**  
-零广告尾巴、零水印、零追踪、纯本地运行，专为社群分享与账号引流设计。
+零广告尾巴、零水印、零追踪、纯本地运行，源码公开可审计，专为社群分享与账号引流设计。
 
 ---
 
@@ -55,4 +55,4 @@ See [PRIVACY.md](./PRIVACY.md). PureCopy for X collects no data and makes zero n
 
 ## License
 
-[MIT](./LICENSE)
+[PolyForm Noncommercial License 1.0.0](./LICENSE) — Source-available for personal and noncommercial use. Commercial use, redistribution for profit, or repackaging is not permitted without explicit permission from the author.

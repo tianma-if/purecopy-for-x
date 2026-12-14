@@ -205,7 +205,7 @@ const screenshot1Html = `<!doctype html>
       <div class="brand-logo">${svgIcon}</div>
       <div class="brand-name">PureCopy for X</div>
     </div>
-    <div class="pill">✓ 100% Free · Zero Watermarks · Open Source</div>
+    <div class="pill">✓ 100% Free · Zero Watermarks · Source-Available</div>
   </div>
 
   <div class="hero">

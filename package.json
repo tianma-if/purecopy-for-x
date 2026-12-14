@@ -8,5 +8,5 @@
     "icons": "node scripts/generate-icons.mjs",
     "pack": "node scripts/pack.mjs"
   },
-  "license": "MIT"
+  "license": "PolyForm-Noncommercial-1.0.0"
 }
