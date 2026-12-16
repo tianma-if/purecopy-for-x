@@ -589,6 +589,64 @@ print("Saved", ${JSON.stringify(outName)}, im.size, im.mode)
   }
 }
 
+function frameRealScreenshot(srcPath, width, height, outName) {
+  if (!fs.existsSync(srcPath)) {
+    throw new Error(`Screenshot not found: ${srcPath}`);
+  }
+  const outPng = path.join(storeDir, outName);
+  const py = `
+from PIL import Image, ImageDraw, ImageFilter
+
+W, H = ${width}, ${height}
+src = Image.open(${JSON.stringify(srcPath)}).convert("RGB")
+sw, sh = src.size
+
+# Subtle light backdrop matching macOS / X Light mode
+canvas = Image.new("RGB", (W, H))
+px = canvas.load()
+for y in range(H):
+    t = y / (H - 1)
+    r = round(243 - 9 * t)
+    g = round(246 - 8 * t)
+    b = round(250 - 6 * t)
+    for x in range(W):
+        px[x, y] = (r, g, b)
+
+target_h = H - 48
+target_w = round(sw * target_h / sh)
+resized = src.resize((target_w, target_h), Image.Resampling.LANCZOS)
+
+radius = 14
+mask = Image.new("L", (target_w, target_h), 0)
+ImageDraw.Draw(mask).rounded_rectangle((0, 0, target_w - 1, target_h - 1), radius=radius, fill=255)
+
+pad = 44
+shadow = Image.new("RGBA", (target_w + pad * 2, target_h + pad * 2), (0, 0, 0, 0))
+ImageDraw.Draw(shadow).rounded_rectangle(
+    (pad, pad + 10, pad + target_w - 1, pad + target_h + 9),
+    radius=radius, fill=(15, 23, 42, 46)
+)
+shadow = shadow.filter(ImageFilter.GaussianBlur(20))
+
+x0 = (W - target_w) // 2
+y0 = (H - target_h) // 2
+out = canvas.convert("RGBA")
+out.alpha_composite(shadow, (x0 - pad, y0 - pad))
+out.paste(resized, (x0, y0), mask)
+
+border = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+ImageDraw.Draw(border).rounded_rectangle(
+    (x0, y0, x0 + target_w - 1, y0 + target_h - 1),
+    radius=radius, outline=(15, 23, 42, 26), width=1
+)
+out = Image.alpha_composite(out, border).convert("RGB")
+out.save(${JSON.stringify(outPng)}, format="PNG", optimize=True)
+print("Saved", ${JSON.stringify(outName)}, out.size, out.mode)
+`;
+  execFileSync('python3', ['-c', py], { stdio: 'inherit' });
+}
+
 renderAsset(screenshot1Html, 1280, 800, 'screenshot-1-one-click.png');
 renderAsset(screenshot2Html, 1280, 800, 'screenshot-2-excerpt-mode.png');
+frameRealScreenshot(path.join(rootDir, 'example.png'), 1280, 800, 'screenshot-3-context-menu.png');
 renderAsset(promoTileHtml, 440, 280, 'promo-small-440x280.png');

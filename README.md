@@ -1,10 +1,13 @@
 # PureCopy for X
 
+English | [简体中文](./README.zh-CN.md)
+
 **One-click, ad-free post & clean link copier for X (Twitter).**  
 Zero watermarks. Zero promotional tails. 100% local & source-available.
 
-**一键纯净复制 X（Twitter）推文正文与干净链接。**  
-零广告尾巴、零水印、零追踪、纯本地运行，源码公开可审计，专为社群分享与账号引流设计。
+<p align="center">
+  <img src="./example.png" alt="PureCopy for X usage example" width="540" />
+</p>
 
 ---
 
@@ -12,7 +15,7 @@ Zero watermarks. Zero promotional tails. 100% local & source-available.
 
 When sharing X posts to WeChat, Telegram, Slack, or Discord, pasting a bare URL often gives zero context — while many free copy extensions force promotional attribution tails (e.g. *"Reposted thanks to @..."*) unless you pay.
 
-**PureCopy for X** gives you a native-styled copy button directly in every post's action bar on `x.com` / `twitter.com` with clean, customizable output:
+**PureCopy for X** gives you a native-styled copy button directly in every post's action bar on `x.com` / `twitter.com` — plus a right-click context menu — with clean, customizable output:
 
 - **Default Mode (Full Post + Clean Link)**: Copies the post text, a blank line, and the canonical `https://x.com/<user>/status/<id>` URL (stripping `?s=20&t=...` tracking noise).
 - **Excerpt / Hook Mode**: Automatically keeps only the first N paragraphs or N characters (with optional `...`) + your post link — ideal for sharing teasers in chat groups to drive readers back to your X post.
@@ -20,7 +23,7 @@ When sharing X posts to WeChat, Telegram, Slack, or Discord, pasting a bare URL 
 - **Optional Link Prefix & Custom Template**: Add optional prefixes (`来源：`, `原文：`, `Source: `) or build your own template using `{{text}}`, `{{link}}`, `{{url}}`, `{{author}}`, `{{handle}}`.
 - **Right-Click Context Menu**: Right-click anywhere on a post (or highlight any sentences) on X to copy **Selection + Post Link**, **Full Post + Link**, **Excerpt + Link**, or **Clean Link Only**.
 - **Smart DOM Extraction**: Preserves paragraph breaks and emoji, ignores nested quoted tweets so you only copy the target post, and respects X's Light / Dim / Dark themes.
-- **Privacy First**: Only uses `storage` and `contextMenus` permissions. Zero analytics, zero external network requests.
+- **Privacy First**: Only uses minimal local permissions (`storage`, `contextMenus`, `clipboardWrite`, `scripting`). Zero analytics, zero external network requests.
 
 ## Installation
 
@@ -45,7 +48,7 @@ bun test
 # Regenerate extension PNG icons from scripts/icon.svg
 node scripts/generate-icons.mjs
 
-# Build Chrome Web Store upload package -> dist/purecopy-for-x-v1.0.0.zip
+# Build Chrome Web Store upload package -> dist/purecopy-for-x-v<version>.zip
 node scripts/pack.mjs
 ```
 
