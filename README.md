@@ -1,13 +1,26 @@
-# PureCopy for X
-
-English | [简体中文](./README.zh-CN.md)
-
-**One-click, ad-free post & clean link copier for X (Twitter).**  
-Zero watermarks. Zero promotional tails. 100% local & source-available.
-
-<p align="center">
-  <img src="./example.png" alt="PureCopy for X usage example" width="540" />
-</p>
+<div align="center">
+  <h1>
+    <img src="./scripts/icon.svg" alt="PureCopy for X logo" width="48" align="absmiddle" /> PureCopy for X
+  </h1>
+  <p>
+    <b>One-click, ad-free post &amp; clean link copier for X (Twitter).</b><br />
+    Zero watermarks. Zero promotional tails. 100% local &amp; source-available.
+  </p>
+  <p>
+    <b>English</b> | <a href="./README.zh-CN.md">简体中文</a>
+  </p>
+  <p>
+    <a href="https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac" title="Install PureCopy for X for Google Chrome"><img src="https://raw.githubusercontent.com/alrra/browser-logos/58881b84c4d73adc03c06fa2c275a7abee02d935/src/chrome/chrome.svg" alt="Install PureCopy for X for Google Chrome" width="36" height="36" /></a>&nbsp;&nbsp;
+    <a href="https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac" title="Install PureCopy for X for Microsoft Edge"><img src="https://raw.githubusercontent.com/alrra/browser-logos/58881b84c4d73adc03c06fa2c275a7abee02d935/src/edge/edge.svg" alt="Install PureCopy for X for Microsoft Edge" width="36" height="36" /></a>&nbsp;&nbsp;
+    <a href="https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac" title="Install PureCopy for X for Brave"><img src="https://raw.githubusercontent.com/alrra/browser-logos/58881b84c4d73adc03c06fa2c275a7abee02d935/src/brave/brave.svg" alt="Install PureCopy for X for Brave" width="36" height="36" /></a>
+  </p>
+  <p>
+    <sub>Install directly from the <a href="https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac">Chrome Web Store</a> (Chrome, Edge, Brave, Arc &amp; other Chromium browsers)</sub>
+  </p>
+  <p>
+    <img src="./example.png" alt="PureCopy for X usage example" width="540" />
+  </p>
+</div>
 
 ---
 
@@ -25,10 +38,7 @@ When sharing X posts to WeChat, Telegram, Slack, or Discord, pasting a bare URL 
 - **Smart DOM Extraction**: Preserves paragraph breaks and emoji, ignores nested quoted tweets so you only copy the target post, and respects X's Light / Dim / Dark themes.
 - **Privacy First**: Only uses minimal local permissions (`storage`, `contextMenus`, `clipboardWrite`, `scripting`). Zero analytics, zero external network requests.
 
-## Installation
-
-### Chrome Web Store
-Install directly from the [Chrome Web Store](https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac).
+## Development & Packaging
 
 ### Load Unpacked (Local Development)
 1. Clone this repository:
@@ -39,7 +49,7 @@ Install directly from the [Chrome Web Store](https://chromewebstore.google.com/d
 3. Enable **Developer mode** (top right).
 4. Click **Load unpacked** and select the `extension/` folder.
 
-## Development & Packaging
+### Scripts
 
 ```bash
 # Run unit tests (Bun)

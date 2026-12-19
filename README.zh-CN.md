@@ -1,13 +1,26 @@
-# PureCopy for X
-
-[English](./README.md) | 简体中文
-
-**一键纯净复制 X（Twitter）推文正文与干净链接。**  
-零广告尾巴、零水印、零追踪、纯本地运行，源码公开可审计，专为社群分享与账号引流设计。
-
-<p align="center">
-  <img src="./example.png" alt="PureCopy for X 使用示例截图" width="540" />
-</p>
+<div align="center">
+  <h1>
+    <img src="./scripts/icon.svg" alt="PureCopy for X Logo" width="48" align="absmiddle" /> PureCopy for X
+  </h1>
+  <p>
+    <b>一键纯净复制 X（Twitter）推文正文与干净链接。</b><br />
+    零广告尾巴、零水印、零追踪、纯本地运行，源码公开可审计，专为社群分享与账号引流设计。
+  </p>
+  <p>
+    <a href="./README.md">English</a> | <b>简体中文</b>
+  </p>
+  <p>
+    <a href="https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac" title="为 Google Chrome 安装 PureCopy for X"><img src="https://raw.githubusercontent.com/alrra/browser-logos/58881b84c4d73adc03c06fa2c275a7abee02d935/src/chrome/chrome.svg" alt="为 Google Chrome 安装 PureCopy for X" width="36" height="36" /></a>&nbsp;&nbsp;
+    <a href="https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac" title="为 Microsoft Edge 安装 PureCopy for X"><img src="https://raw.githubusercontent.com/alrra/browser-logos/58881b84c4d73adc03c06fa2c275a7abee02d935/src/edge/edge.svg" alt="为 Microsoft Edge 安装 PureCopy for X" width="36" height="36" /></a>&nbsp;&nbsp;
+    <a href="https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac" title="为 Brave 安装 PureCopy for X"><img src="https://raw.githubusercontent.com/alrra/browser-logos/58881b84c4d73adc03c06fa2c275a7abee02d935/src/brave/brave.svg" alt="为 Brave 安装 PureCopy for X" width="36" height="36" /></a>
+  </p>
+  <p>
+    <sub>从 <a href="https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac">Chrome 应用商店</a> 一键安装（支持 Chrome、Edge、Brave、Arc 等 Chromium 内核浏览器）</sub>
+  </p>
+  <p>
+    <img src="./example.png" alt="PureCopy for X 使用示例截图" width="540" />
+  </p>
+</div>
 
 ---
 
@@ -25,10 +38,7 @@
 - **智能正文提取**：保留段落换行与 Emoji，自动忽略嵌套的引用推文（Quote Tweet）只提取目标推文，并完美适配 X 的浅色 / 暗蓝 / 深色主题。
 - **隐私优先**：仅申请本地运行所需的最小权限（`storage`、`contextMenus`、`clipboardWrite`、`scripting`），零数据统计、零外部网络请求。
 
-## 安装方式
-
-### Chrome 应用商店
-直接从 [Chrome 应用商店](https://chromewebstore.google.com/detail/dhljnbigbmfbflejldfhpkjdhmepicac) 安装。
+## 开发与打包
 
 ### 本地加载（开发者模式）
 1. 克隆本仓库：
@@ -39,7 +49,7 @@
 3. 打开右上角的 **开发者模式**。
 4. 点击 **加载已解压的扩展程序**，选择项目中的 `extension/` 目录即可。
 
-## 开发与打包
+### 常用命令
 
 ```bash
 # 运行单元测试（Bun）
